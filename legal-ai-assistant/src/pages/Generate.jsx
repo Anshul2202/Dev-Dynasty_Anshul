@@ -98,7 +98,7 @@ Both parties acknowledge that this document is a draft and should be reviewed be
 
   return (
     <section className="space-y-6">
-      <div className="rounded-[2rem] border border-white/80 bg-white/90 p-8 shadow-[0_24px_70px_-30px_rgba(79,70,229,0.22)] backdrop-blur sm:p-10">
+      <div className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-7">
         <div className="flex items-start gap-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
             <FileText size={26} />
@@ -181,7 +181,7 @@ Both parties acknowledge that this document is a draft and should be reviewed be
         </form>
       </div>
 
-      <article className="rounded-[2rem] border border-white/80 bg-white/90 p-6 shadow-[0_24px_60px_-34px_rgba(15,23,42,0.35)] backdrop-blur sm:p-8">
+      <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="text-2xl font-semibold text-slate-900">Generated Document Preview</h2>

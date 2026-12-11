@@ -24,7 +24,7 @@ export default [
       ...reactHooks.configs.flat.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       // Core ESLint does not count JSX component tags as variable references.
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_|^Element$', varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_|^[A-Z]', varsIgnorePattern: '^[A-Z_]' }],
     },
   },
 ]

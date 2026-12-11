@@ -1,78 +1,102 @@
-import { FileText, MessageSquare, ShieldCheck, Upload } from 'lucide-react'
+import { ArrowUpRight, Bot, FilePlus2, Files, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Button, PageHeader } from '../components/ui'
 
-const features = [
+const workflows = [
   {
-    title: 'AI Chat',
-    description:
-      'Get fast, beginner-friendly legal guidance with a conversational assistant built for clarity.',
-    icon: MessageSquare,
+    title: 'AI Assistant',
+    description: 'Ask questions and get clear explanations for legal topics and documents.',
+    detail: 'Conversation',
+    to: '/chat',
+    icon: Bot,
   },
   {
-    title: 'Document Upload',
-    description:
-      'Upload files for quick AI-powered review, extraction, and simple summaries of legal content.',
-    icon: Upload,
+    title: 'Document Intelligence',
+    description: 'Extract text from a PDF, DOCX, or TXT file and request an AI summary.',
+    detail: 'PDF · DOCX · TXT',
+    to: '/upload',
+    icon: Files,
   },
   {
-    title: 'Contract Generator',
-    description:
-      'Generate polished agreements and legal drafts faster with guided AI-assisted workflows.',
-    icon: FileText,
+    title: 'Drafting Studio',
+    description: 'Prepare an NDA draft from guided details and export it as a PDF.',
+    detail: 'NDA draft',
+    to: '/generate',
+    icon: FilePlus2,
   },
+]
+
+const actions = [
+  { title: 'Ask AI', description: 'Start a legal conversation', to: '/chat', icon: Bot },
+  { title: 'Analyze document', description: 'Summarize a file', to: '/upload', icon: Files },
+  { title: 'Create document', description: 'Draft an NDA', to: '/generate', icon: FilePlus2 },
 ]
 
 function Home() {
   return (
-    <section className="min-h-screen rounded-[2rem] border border-white/80 bg-white/85 px-6 py-12 text-center shadow-[0_24px_70px_-30px_rgba(79,70,229,0.28)] backdrop-blur sm:px-10 sm:py-14">
-      <div className="mx-auto max-w-4xl">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-[0_20px_40px_-18px_rgba(79,70,229,0.8)]">
-          <ShieldCheck size={30} />
+    <div className="mx-auto max-w-5xl">
+      <div className="mb-8 flex flex-col justify-between gap-5 border-b border-border pb-7 sm:flex-row sm:items-end">
+        <div>
+          <p className="mb-2 text-sm font-medium text-brand-700">Your legal work, organized</p>
+          <h2 className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">Welcome to LexNode</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-text-secondary sm:text-base">
+            Move from a question to a document with focused AI tools for everyday legal work.
+          </p>
         </div>
-        <h1 className="mt-8 text-4xl font-semibold tracking-tight text-slate-950 sm:text-6xl">
-          AI-Powered Legal Assistant
-        </h1>
-        <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg">
-          Ask legal questions, upload documents, and generate agreements instantly.
-        </p>
-
-        <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Link
-            to="/chat"
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-medium text-white shadow-[0_18px_34px_-18px_rgba(79,70,229,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-700"
-          >
-            <MessageSquare size={18} />
-            Start Chat
-          </Link>
-          <Link
-            to="/upload"
-            className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-white px-6 py-3 text-sm font-medium text-slate-700 shadow-[0_18px_34px_-24px_rgba(15,23,42,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:text-indigo-700"
-          >
-            <Upload size={18} />
-            Upload Document
-          </Link>
+        <div className="inline-flex items-center gap-2 self-start rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary sm:self-auto">
+          <ShieldCheck size={15} aria-hidden="true" className="text-brand-600" />
+          Private workspace
         </div>
       </div>
 
-      <div className="mx-auto mt-14 grid max-w-6xl gap-6 md:grid-cols-3">
-        {features.map((feature) => {
-          const Icon = feature.icon
-
-          return (
-            <article
-              key={feature.title}
-              className="rounded-[1.5rem] border border-slate-100 bg-white p-6 text-left shadow-[0_20px_40px_-26px_rgba(15,23,42,0.35)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_24px_50px_-24px_rgba(79,70,229,0.22)]"
+      <section>
+        <PageHeader title="Get started" description="Choose a workflow to continue." className="mb-3" />
+        <div className="grid gap-3 md:grid-cols-3">
+          {actions.map(({ title, description, to, icon: Icon }) => (
+            <Button
+              key={to}
+              as={Link}
+              to={to}
+              variant="secondary"
+              className="group h-auto min-h-[86px] justify-start px-4 py-4 text-left"
+              aria-labelledby={`action-${to.slice(1)}`}
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <Icon size={22} />
-              </div>
-              <h2 className="mt-5 text-xl font-semibold text-slate-900">{feature.title}</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">{feature.description}</p>
-            </article>
-          )
-        })}
-      </div>
-    </section>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-700">
+                <Icon size={18} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span id={`action-${to.slice(1)}`} className="block text-sm font-semibold">{title}</span>
+                <span className="mt-1 block text-xs font-normal text-text-secondary">{description}</span>
+              </span>
+              <ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Button>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <PageHeader title="Workspace tools" description="A focused set of tools for your legal workflow." className="mb-3" />
+        <div className="divide-y divide-border border-y border-border">
+          {workflows.map(({ title, description, detail, to, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="group flex min-w-0 items-center gap-4 py-5 transition-colors hover:bg-surface-muted/60 focus-visible:rounded-control sm:px-3"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-brand-700">
+                <Icon size={19} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-text-primary">{title}</span>
+                <span className="mt-1 block text-sm leading-5 text-text-secondary">{description}</span>
+              </span>
+              <span className="hidden shrink-0 text-xs text-text-muted sm:block">{detail}</span>
+              <ArrowUpRight size={17} aria-hidden="true" className="shrink-0 text-text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
   )
 }
 

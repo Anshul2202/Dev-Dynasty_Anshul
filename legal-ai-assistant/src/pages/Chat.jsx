@@ -2,30 +2,11 @@ import { Send, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { EmptyState } from '../components/ui'
 import { sendMessageToGroq } from '../services/groqService'
 
-const starterMessages = [
-  {
-    id: 1,
-    role: 'assistant',
-    content:
-      'Hello, I am LexNode AI. Ask me about agreements, clauses, or legal document structure.',
-  },
-  {
-    id: 2,
-    role: 'user',
-    content: 'Can you explain what an NDA does in simple terms?',
-  },
-  {
-    id: 3,
-    role: 'assistant',
-    content:
-      'An NDA is a confidentiality agreement. It helps protect private information by setting rules for how the other party can use or share it.',
-  },
-]
-
 function Chat() {
-  const [messages, setMessages] = useState(starterMessages)
+  const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const messagesEndRef = useRef(null)
@@ -81,19 +62,13 @@ function Chat() {
   }
 
   const handleClear = () => {
-    setMessages([
-      {
-        id: Date.now(),
-        role: 'assistant',
-        content: 'Chat cleared. Ask a new legal question whenever you are ready.',
-      },
-    ])
+    setMessages([])
     setLoading(false)
     setInput('')
   }
 
   return (
-    <section className="rounded-[2rem] border border-white/80 bg-white/90 p-4 shadow-[0_24px_70px_-30px_rgba(79,70,229,0.22)] backdrop-blur sm:p-6">
+    <section className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Ask LexNode AI</h1>
@@ -111,9 +86,16 @@ function Chat() {
         </button>
       </div>
 
-      <div className="mt-6 rounded-[1.5rem] bg-gradient-to-br from-indigo-50 via-white to-slate-50 p-4 shadow-inner">
-        <div className="h-[28rem] overflow-y-auto rounded-[1.25rem] border border-slate-100 bg-white p-4 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)]">
+      <div className="rounded-card border border-border bg-surface-muted p-3 sm:p-4">
+        <div className="h-[28rem] overflow-y-auto rounded-card border border-border bg-surface p-4 sm:p-5">
           <div className="flex flex-col gap-4">
+            {messages.length === 0 ? (
+              <EmptyState
+                title="Start a conversation"
+                description="Ask a legal question or request a plain language explanation. Your conversation will appear here."
+                className="min-h-[24rem]"
+              />
+            ) : null}
             {messages.map((message) => (
               <div
                 key={message.id}
@@ -124,8 +106,8 @@ function Chat() {
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-3 shadow ${
                     message.role === 'user'
-                      ? 'bg-indigo-600 text-white shadow-[0_16px_34px_-20px_rgba(79,70,229,0.75)]'
-                      : 'border border-slate-100 bg-slate-50 text-slate-800'
+                      ? 'bg-brand-600 text-white'
+                      : 'border border-border bg-surface-muted text-text-primary'
                   }`}
                 >
                   <div
@@ -191,7 +173,7 @@ function Chat() {
           </div>
         </div>
 
-        <div className="mt-4 rounded-[1.25rem] border border-slate-100 bg-white p-4 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.35)]">
+        <div className="mt-3 rounded-card border border-border bg-surface p-3 sm:p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <textarea
               value={input}
@@ -204,13 +186,13 @@ function Chat() {
               }}
               placeholder="Ask about agreements, clauses, compliance, or legal documents..."
               rows={3}
-              className="min-h-[88px] flex-1 resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition duration-200 placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+              className="min-h-[88px] flex-1 resize-none rounded-control border border-border px-4 py-3 text-sm text-text-primary outline-none transition duration-200 placeholder:text-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             />
             <button
               type="button"
               onClick={handleSend}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-[0_18px_34px_-18px_rgba(79,70,229,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-brand-600 px-5 py-3 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               <Send size={16} />
               Send

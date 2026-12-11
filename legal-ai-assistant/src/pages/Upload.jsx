@@ -98,7 +98,7 @@ function Upload() {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-[2rem] border border-white/80 bg-white/90 p-8 shadow-[0_24px_70px_-30px_rgba(79,70,229,0.22)] backdrop-blur sm:p-10">
+      <div className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
         <div className="flex items-start gap-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
             <UploadIcon size={26} />
@@ -168,7 +168,7 @@ function Upload() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <article className="rounded-[2rem] border border-white/80 bg-white/90 p-6 shadow-[0_24px_60px_-34px_rgba(15,23,42,0.35)] backdrop-blur">
+        <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <FileText size={22} />
@@ -215,7 +215,7 @@ function Upload() {
           </div>
         </article>
 
-        <article className="rounded-[2rem] border border-white/80 bg-white/90 p-6 shadow-[0_24px_60px_-34px_rgba(15,23,42,0.35)] backdrop-blur">
+        <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <Scale size={22} />
@@ -246,7 +246,7 @@ function Upload() {
         </article>
       </div>
 
-      <article className="rounded-[2rem] border border-white/80 bg-white/90 p-6 shadow-[0_24px_60px_-34px_rgba(15,23,42,0.35)] backdrop-blur">
+      <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
             <Scale size={22} />
