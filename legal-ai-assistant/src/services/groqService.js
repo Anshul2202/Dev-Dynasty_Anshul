@@ -18,11 +18,14 @@ export async function analyzeDocument(chunks, onProgress = () => {}) {
   for (let index = 0; index < chunks.length; index += 1) {
     onProgress(index + 1, chunks.length)
     const result = await callGroqFunction({ action: 'analyze-chunk', ...chunks[index] })
-    reports.push(result.content)
+    reports.push(`Source reference: ${chunks[index].reference}\n${result.content}`)
   }
   onProgress(chunks.length, chunks.length, true)
   const { content } = await callGroqFunction({ action: 'synthesize-analysis', reports })
-  return content
+  const pageReferences = [...new Set(chunks.map(({ reference }) => reference).filter((reference) => reference.startsWith('PDF page ')))]
+  return pageReferences.length
+    ? `${content}\n\n### PDF source pages processed\n${pageReferences.map((reference) => `- ${reference}`).join('\n')}`
+    : content
 }
 
 export async function sendMessageToGroq(conversation) {
