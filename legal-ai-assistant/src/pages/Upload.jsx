@@ -1,282 +1,81 @@
-import { FileText, FolderOpen, Scale, Upload as UploadIcon } from 'lucide-react'
+import { AlertTriangle, Download, FileText, FolderOpen, LoaderCircle, ScanText, Trash2, Upload as UploadIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { extractTextFromFile } from '../services/documentParser'
-import { summarizeDocument } from '../services/groqService'
+import { extractDocumentSections, chunkDocumentSections } from '../services/documentParser'
+import { analyzeDocument } from '../services/groqService'
+import { generateDocumentPdfBlob, triggerPdfDownload } from '../services/pdfService'
 
-const supportedTypes = ['pdf', 'docx', 'txt']
-
-function parseKeyTerms(summary) {
-  return summary
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => /^[-*]\s+/.test(line) || /^\d+\.\s+/.test(line))
-    .map((line) => line.replace(/^[-*]\s+/, '').replace(/^\d+\.\s+/, ''))
-    .map((line) => line.replace(/\*\*/g, ''))
-    .map((line) => {
-      const [term, ...rest] = line.split(':')
-
-      return {
-        term: term?.trim() || 'Key term',
-        explanation: rest.join(':').trim() || 'Simple explanation not available.',
-      }
-    })
-    .filter((item) => item.term && item.explanation)
-    .slice(0, 6)
-}
+const supported = new Set(['pdf', 'docx', 'txt'])
+const sections = [
+  ['executive-summary', 'Executive Summary'], ['important-clauses', 'Important Clauses'], ['risk-analysis', 'Risk Analysis'],
+  ['obligations-and-responsibilities', 'Obligations and Responsibilities'], ['important-dates-and-deadlines', 'Dates and Deadlines'],
+  ['legal-terminology', 'Legal Terminology'], ['missing-or-unclear-information', 'Missing Information'],
+]
 
 function Upload() {
   const inputRef = useRef(null)
-  const [isDragging, setIsDragging] = useState(false)
-  const [selectedFile, setSelectedFile] = useState(null)
-  const [summary, setSummary] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
-  const [extractedText, setExtractedText] = useState('')
+  const requestRef = useRef(0)
+  const [file, setFile] = useState(null)
+  const [analysis, setAnalysis] = useState('')
+  const [progress, setProgress] = useState(null)
+  const [error, setError] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
-  const keyTerms = parseKeyTerms(summary)
-
-  const handleFileSelection = async (file) => {
-    if (!file) {
-      return
-    }
-
-    const extension = file.name.split('.').pop()?.toLowerCase()
-
-    if (!supportedTypes.includes(extension)) {
-      setErrorMessage('Unsupported file type. Please upload a PDF, DOCX, or TXT file.')
-      setSummary('')
-      setExtractedText('')
-      setSelectedFile(null)
-      return
-    }
-
-    setSelectedFile(file)
-    setErrorMessage('')
-
+  const removeFile = () => { requestRef.current += 1; setFile(null); setAnalysis(''); setProgress(null); setError('') }
+  const selectFile = async (nextFile) => {
+    if (!nextFile) return
+    const extension = nextFile.name.split('.').pop()?.toLowerCase()
+    if (!supported.has(extension)) { setError('Choose a PDF, DOCX, or TXT document.'); return }
+    const requestId = ++requestRef.current
+    setFile(nextFile); setAnalysis(''); setError(''); setProgress({ current: 0, total: 0 })
     try {
-      setLoading(true)
-
-      const text = await extractTextFromFile(file)
-      const trimmedText = text.slice(0, 12000)
-
-      setExtractedText(trimmedText)
-
-      const nextSummary = await summarizeDocument(trimmedText)
-
-      setSummary(nextSummary)
-    } catch (error) {
-      console.error(error)
-      setSummary('Error processing document.')
-      setExtractedText('')
-      setErrorMessage('Error processing document.')
+      const extracted = await extractDocumentSections(nextFile)
+      const chunks = chunkDocumentSections(extracted)
+      if (!chunks.length) throw new Error('No readable text was found. This may be a scanned PDF without selectable text.')
+      if (chunks.length > 24) throw new Error(`This file contains ${chunks.length} analysis chunks. The safe limit is 24 (about 204,000 characters); no partial analysis was sent.`)
+      setProgress({ current: 0, total: chunks.length })
+      const result = await analyzeDocument(chunks, (current, total, finalizing = false) => {
+        if (requestId === requestRef.current) setProgress({ current, total, finalizing })
+      })
+      if (requestId === requestRef.current) setAnalysis(result)
+    } catch (cause) {
+      if (requestId === requestRef.current) setError(cause.message || 'Document analysis failed. Please try again.')
     } finally {
-      setLoading(false)
+      if (requestId === requestRef.current) setProgress(null)
     }
   }
-
-  const handleDragOver = (event) => {
-    event.preventDefault()
-    setIsDragging(true)
+  const exportReport = async () => {
+    if (!analysis || !file) return
+    setExporting(true)
+    try {
+      const date = new Date().toLocaleDateString()
+      const text = `DOCUMENT ANALYSIS REPORT\nDocument: ${file.name}\nAnalysis date: ${date}\n\n${analysis}\n\nDisclaimer: This AI-generated report provides general information, not legal advice. It may omit context or contain errors. Verify findings against the complete original document and consult a qualified lawyer for advice.`
+      const blob = await generateDocumentPdfBlob(text, 'Document Analysis Report')
+      triggerPdfDownload(blob, `${file.name.replace(/\.[^.]+$/, '')}-analysis-report.pdf`)
+    } catch { setError('Could not export the analysis report as a PDF.') } finally { setExporting(false) }
   }
 
-  const handleDragLeave = (event) => {
-    event.preventDefault()
-    setIsDragging(false)
-  }
-
-  const handleDrop = (event) => {
-    event.preventDefault()
-    setIsDragging(false)
-    void handleFileSelection(event.dataTransfer.files?.[0])
-  }
-
-  const handleBrowse = () => {
-    inputRef.current?.click()
-  }
-
-  return (
-    <section className="space-y-6">
-      <div className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-        <div className="flex items-start gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-            <UploadIcon size={26} />
-          </div>
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Upload Documents</h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
-              Upload a legal file to preview its details, generate a concise summary,
-              and review the key legal terms in simple language.
-            </p>
-          </div>
+  return <section className="mx-auto max-w-6xl space-y-6">
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm font-medium text-brand-700">Document Intelligence</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-text-primary">Understand the details that matter</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary">Extracted text is analyzed across the whole document. PDF page labels are carried into findings when available.</p></div>{analysis && <button type="button" onClick={exportReport} disabled={exporting} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-control bg-brand-600 px-4 text-sm font-medium text-white disabled:opacity-50"><Download size={16}/>{exporting ? 'Preparing PDF...' : 'Export report'}</button>}</header>
+    <div className="grid gap-5 lg:grid-cols-[minmax(260px,0.75fr)_minmax(0,1.7fr)]">
+      <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <div onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); void selectFile(e.dataTransfer.files?.[0]) }} className={`rounded-card border border-dashed p-6 text-center ${dragging ? 'border-brand-600 bg-brand-50' : 'border-border bg-surface'}`}>
+          <FolderOpen size={25} className="mx-auto text-brand-600"/><h2 className="mt-3 font-semibold text-text-primary">Add a document</h2><p className="mt-1 text-sm text-text-secondary">PDF, DOCX or TXT</p>
+          <input ref={inputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={(e) => { void selectFile(e.target.files?.[0]); e.target.value = '' }}/>
+          <button type="button" onClick={() => inputRef.current?.click()} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-control bg-brand-600 px-4 text-sm font-medium text-white"><UploadIcon size={16}/>Choose file</button>
         </div>
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handleBrowse}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              handleBrowse()
-            }
-          }}
-          className={`mt-8 rounded-[1.5rem] border-2 border-dashed p-8 text-center transition-all duration-200 ${
-            isDragging
-              ? 'border-indigo-500 bg-indigo-50'
-              : 'border-slate-200 bg-slate-50 hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-indigo-50/60'
-          }`}
-        >
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-[0_18px_34px_-24px_rgba(15,23,42,0.3)]">
-            <FolderOpen size={30} />
-          </div>
-          <h2 className="mt-5 text-xl font-semibold text-slate-900">
-            Drag and drop your file here
-          </h2>
-          <p className="mt-2 text-sm text-slate-500">Supported formats: PDF, DOCX, TXT</p>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation()
-              handleBrowse()
-            }}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-[0_18px_34px_-18px_rgba(79,70,229,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-700"
-          >
-            <UploadIcon size={16} />
-            Upload Document
-          </button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".pdf,.docx,.txt"
-            onChange={(event) => {
-              void handleFileSelection(event.target.files?.[0])
-            }}
-            className="hidden"
-          />
-        </div>
-
-        {errorMessage ? (
-          <div className="mt-4 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {errorMessage}
-          </div>
-        ) : null}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-              <FileText size={22} />
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">File Preview</h2>
-              <p className="text-sm text-slate-500">Selected document details</p>
-            </div>
-          </div>
-
-          <div className="mt-6 rounded-[1.25rem] bg-slate-50 p-4">
-            {selectedFile ? (
-              <div className="space-y-3">
-                <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                  <p className="text-sm font-medium text-slate-500">File Name</p>
-                  <p className="mt-1 text-base font-semibold text-slate-900">{selectedFile.name}</p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                    <p className="text-sm font-medium text-slate-500">File Type</p>
-                    <p className="mt-1 text-base text-slate-900">
-                      {selectedFile.name.split('.').pop()?.toUpperCase()}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                    <p className="text-sm font-medium text-slate-500">File Size</p>
-                    <p className="mt-1 text-base text-slate-900">
-                      {(selectedFile.size / 1024).toFixed(1)} KB
-                    </p>
-                  </div>
-                </div>
-                <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                  <p className="text-sm font-medium text-slate-500">Extracted Text Preview</p>
-                  <p className="mt-2 line-clamp-6 text-sm leading-6 text-slate-700">
-                    {extractedText || 'Reading content from the selected file...'}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-slate-100 bg-white p-6 text-sm leading-6 text-slate-500 shadow-sm">
-                No file selected yet. Upload a supported document to view its preview here.
-              </div>
-            )}
-          </div>
-        </article>
-
-        <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-              <Scale size={22} />
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">Document Summary</h2>
-              <p className="text-sm text-slate-500">Simple legal overview</p>
-            </div>
-          </div>
-
-          <div className="mt-6 rounded-[1.25rem] bg-slate-50 p-4 text-sm leading-7 text-slate-600">
-            {loading ? (
-              <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-indigo-700 shadow-sm">
-                Analyzing document...
-              </div>
-            ) : summary ? (
-              <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                <div className="prose prose-sm max-w-none text-slate-700">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary}</ReactMarkdown>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                Upload a document to generate a summary view here.
-              </div>
-            )}
-          </div>
-        </article>
-      </div>
-
-      <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-            <Scale size={22} />
-          </div>
-          <div>
-            <h2 className="text-xl font-semibold text-slate-900">Key Legal Terms</h2>
-            <p className="text-sm text-slate-500">Simple explanations of common terms</p>
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {keyTerms.length > 0 ? (
-            keyTerms.map((item) => (
-              <div
-                key={`${item.term}-${item.explanation}`}
-                className="rounded-[1.25rem] border border-slate-100 bg-slate-50 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-100 hover:bg-white"
-              >
-                <p className="text-lg font-semibold text-slate-900">{item.term}</p>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{item.explanation}</p>
-              </div>
-            ))
-          ) : (
-            <div className="rounded-[1.25rem] border border-slate-100 bg-slate-50 p-5 text-sm leading-6 text-slate-600 shadow-sm md:col-span-3">
-              Upload a supported document to extract key legal terms from the AI summary.
-            </div>
-          )}
-        </div>
-      </article>
-    </section>
-  )
+        {file && <div className="rounded-card border border-border bg-surface p-4 shadow-card"><div className="flex items-start gap-3"><FileText size={20} className="mt-0.5 shrink-0 text-brand-600"/><div className="min-w-0 flex-1"><p className="break-all text-sm font-semibold text-text-primary">{file.name}</p><p className="mt-1 text-xs text-text-secondary">{(file.size / 1024).toFixed(1)} KB · {file.name.split('.').pop().toUpperCase()}</p></div><button type="button" onClick={removeFile} aria-label="Remove document" title="Remove document" className="rounded-control p-2 text-text-secondary hover:bg-surface-muted"><Trash2 size={16}/></button></div>
+          {progress && <div role="status" className="mt-4 flex items-center gap-2 text-sm text-text-secondary"><LoaderCircle size={16} className="animate-spin"/>{progress.finalizing ? 'Combining findings...' : progress.total ? `Analyzing document chunk ${progress.current} of ${progress.total}...` : 'Extracting document text...'}</div>}
+        </div>}
+        {analysis && <nav aria-label="Analysis sections" className="rounded-card border border-border bg-surface p-4"><h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">In this report</h2><ul className="space-y-1">{sections.map(([id, label]) => <li key={id}><a href={`#${id}`} className="block rounded px-2 py-1.5 text-sm text-text-secondary hover:bg-surface-muted hover:text-text-primary">{label}</a></li>)}</ul></nav>}
+      </aside>
+      <main className="min-w-0 space-y-4">{error && <div role="alert" className="flex gap-3 rounded-card border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><AlertTriangle size={18} className="shrink-0"/>{error}</div>}
+        {!analysis && !progress && !error && <div className="flex min-h-72 flex-col items-center justify-center rounded-card border border-border bg-surface p-8 text-center"><ScanText size={32} className="text-brand-600"/><h2 className="mt-4 text-lg font-semibold text-text-primary">Your analysis will appear here</h2><p className="mt-2 max-w-md text-sm leading-6 text-text-secondary">Upload a document to review its purpose, key clauses, risks, responsibilities, deadlines, terms, and missing information.</p></div>}
+        {analysis && <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-8"><div className="mb-6 border-b border-border pb-5"><p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Analysis report</p><h2 className="mt-1 break-words text-xl font-semibold text-text-primary">{file?.name}</h2><p className="mt-1 text-xs text-text-muted">{new Date().toLocaleDateString()}</p></div><div className="mb-6 rounded-control border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">General information only, not legal advice. AI analysis can miss context; verify against the original document and consult a qualified lawyer.</div><div className="space-y-8 [&_h1]:mb-3 [&_h1]:mt-8 [&_h1]:scroll-mt-24 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:scroll-mt-24 [&_h2]:border-b [&_h2]:border-border [&_h2]:pb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-5 [&_h3]:font-semibold [&_p]:my-3 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-brand-500 [&_blockquote]:pl-4 [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:bg-surface-muted [&_th]:p-2 [&_td]:border [&_td]:border-border [&_td]:p-2"><ReactMarkdown remarkPlugins={[remarkGfm]} components={{ h1: ({children, ...props}) => <h2 id={sections.find(([, label]) => label.toLowerCase() === String(children).toLowerCase())?.[0]} {...props}>{children}</h2>, h2: ({children, ...props}) => <h2 id={sections.find(([, label]) => label.toLowerCase() === String(children).toLowerCase())?.[0]} {...props}>{children}</h2> }}>{analysis}</ReactMarkdown></div></article>}
+      </main>
+    </div>
+  </section>
 }
-
 export default Upload

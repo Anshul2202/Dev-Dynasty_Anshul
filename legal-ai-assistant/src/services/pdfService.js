@@ -33,7 +33,7 @@ function splitTextIntoLines(text, maxCharactersPerLine = 90) {
   })
 }
 
-export async function generateDocumentPdfBlob(documentText) {
+export async function generateDocumentPdfBlob(documentText, title = 'Legal Document') {
   console.info('PDF generation started')
 
   if (!documentText?.trim()) {
@@ -50,7 +50,7 @@ export async function generateDocumentPdfBlob(documentText) {
   const marginTop = 60
   const lineHeight = 18
 
-  page.drawText('Legal Document', {
+  page.drawText(title.slice(0, 72), {
     x: marginX,
     y: height - marginTop,
     size: 18,

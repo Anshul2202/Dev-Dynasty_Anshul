@@ -1,86 +1,41 @@
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions'
-const GROQ_MODEL = import.meta.env.VITE_GROQ_MODEL || 'openai/gpt-oss-120b'
 const FALLBACK_MESSAGE = 'AI service temporarily unavailable. Please try again.'
 
-export async function sendMessageToGroq(message) {
-  const apiKey = import.meta.env.VITE_GROQ_API_KEY
+async function callGroqFunction(payload) {
+  const response = await fetch('/.netlify/functions/groq-chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error || FALLBACK_MESSAGE)
+  return data
+}
 
-  if (!apiKey || !message?.trim()) {
-    return FALLBACK_MESSAGE
+export async function analyzeDocument(chunks, onProgress = () => {}) {
+  if (!chunks.length) throw new Error('No readable text was extracted from this document.')
+  if (chunks.length > 24) throw new Error('This document exceeds the safe analysis limit (204,000 extracted characters). No partial analysis was produced.')
+  const reports = []
+  for (let index = 0; index < chunks.length; index += 1) {
+    onProgress(index + 1, chunks.length)
+    const result = await callGroqFunction({ action: 'analyze-chunk', ...chunks[index] })
+    reports.push(result.content)
   }
+  onProgress(chunks.length, chunks.length, true)
+  const { content } = await callGroqFunction({ action: 'synthesize-analysis', reports })
+  return content
+}
 
-  try {
-    const response = await fetch(GROQ_API_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        temperature: 0.3,
-        messages: [
-          {
-            role: 'user',
-            content: message,
-          },
-        ],
-      }),
-    })
-
-    if (!response.ok) {
-      throw new Error('Groq request failed')
-    }
-
-    const data = await response.json()
-
-    return data?.choices?.[0]?.message?.content?.trim() || FALLBACK_MESSAGE
-  } catch {
-    return FALLBACK_MESSAGE
-  }
+export async function sendMessageToGroq(conversation) {
+  const messages = Array.isArray(conversation) ? conversation : [{ role: 'user', content: conversation }]
+  const { content } = await callGroqFunction({ messages })
+  return content
 }
 
 export async function summarizeDocument(text) {
-  const apiKey = import.meta.env.VITE_GROQ_API_KEY
-
-  if (!apiKey || !text?.trim()) {
-    return 'Failed to summarize document.'
-  }
-
   try {
-    const response = await fetch(GROQ_API_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        temperature: 0.3,
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You are a legal assistant. Summarize the document clearly and extract key legal terms with simple explanations. Respond in markdown with a short summary section followed by a "Key Legal Terms" section using bullet points in the format "- Term: simple explanation".',
-          },
-          {
-            role: 'user', 
-            content: text,
-          },
-        ],
-      }),
-    })
-
-    if (!response.ok) {
-      throw new Error('Groq summary request failed')
-    }
-
-    const data = await response.json()
-
-    return data?.choices?.[0]?.message?.content?.trim() || 'Failed to summarize document.'
-  } catch (error) {
-    console.error(error)
-
+    const { content } = await callGroqFunction({ action: 'summarize', text })
+    return content
+  } catch {
     return 'Failed to summarize document.'
   }
 }
