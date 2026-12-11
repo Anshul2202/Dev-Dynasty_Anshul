@@ -64,7 +64,7 @@ export async function summarizeDocument(text) {
               'You are a legal assistant. Summarize the document clearly and extract key legal terms with simple explanations. Respond in markdown with a short summary section followed by a "Key Legal Terms" section using bullet points in the format "- Term: simple explanation".',
           },
           {
-            role: 'user',
+            role: 'user', 
             content: text,
           },
         ],
