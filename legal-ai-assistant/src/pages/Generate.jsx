@@ -1,5 +1,6 @@
 import { Download, FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Badge, Button, Card, Input, PageHeader, Textarea } from '../components/ui'
 import {
   generateDocumentPdfBlob,
   triggerPdfDownload,
@@ -98,121 +99,132 @@ Both parties acknowledge that this document is a draft and should be reviewed be
 
   return (
     <section className="space-y-6">
-      <div className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-7">
-        <div className="flex items-start gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-            <FileText size={26} />
+      <PageHeader
+        title="Create an NDA draft"
+        description="Add the agreement details, then review the draft before downloading it."
+      />
+
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <Card as="section" aria-labelledby="draft-details-heading" className="p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-700">
+              <FileText aria-hidden="true" size={19} />
+            </span>
+            <div>
+              <h2 id="draft-details-heading" className="text-lg font-semibold tracking-tight text-text-primary">
+                Agreement details
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-text-secondary">
+                Enter the terms to include in your non-disclosure agreement.
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Generate Document</h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
-              Draft legal agreements with a clean form workflow, guided inputs,
-              and an instant preview surface.
-            </p>
-          </div>
-        </div>
 
-        <form onSubmit={handleGenerate} className="mt-8 grid gap-5 md:grid-cols-2">
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-slate-700">Party A</span>
-            <input
-              name="partyA"
-              value={formData.partyA}
-              onChange={handleChange}
-              placeholder="Enter first party name"
-              className="rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition duration-200 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
-            />
-          </label>
+          <form onSubmit={handleGenerate} className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-sm font-medium text-text-secondary">Party A</span>
+              <Input
+                name="partyA"
+                value={formData.partyA}
+                onChange={handleChange}
+                placeholder="Enter first party name"
+              />
+            </label>
 
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-slate-700">Party B</span>
-            <input
-              name="partyB"
-              value={formData.partyB}
-              onChange={handleChange}
-              placeholder="Enter second party name"
-              className="rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition duration-200 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
-            />
-          </label>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-sm font-medium text-text-secondary">Party B</span>
+              <Input
+                name="partyB"
+                value={formData.partyB}
+                onChange={handleChange}
+                placeholder="Enter second party name"
+              />
+            </label>
 
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-slate-700">Duration</span>
-            <input
-              name="duration"
-              value={formData.duration}
-              onChange={handleChange}
-              placeholder="e.g. 12 months"
-              className="rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition duration-200 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
-            />
-          </label>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-sm font-medium text-text-secondary">Duration</span>
+              <Input
+                name="duration"
+                value={formData.duration}
+                onChange={handleChange}
+                placeholder="e.g. 12 months"
+              />
+            </label>
 
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-slate-700">Jurisdiction</span>
-            <input
-              name="jurisdiction"
-              value={formData.jurisdiction}
-              onChange={handleChange}
-              placeholder="e.g. India"
-              className="rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition duration-200 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
-            />
-          </label>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-sm font-medium text-text-secondary">Jurisdiction</span>
+              <Input
+                name="jurisdiction"
+                value={formData.jurisdiction}
+                onChange={handleChange}
+                placeholder="e.g. India"
+              />
+            </label>
 
-          <label className="flex flex-col gap-2 md:col-span-2">
-            <span className="text-sm font-medium text-slate-700">Additional Clauses</span>
-            <textarea
-              name="clauses"
-              value={formData.clauses}
-              onChange={handleChange}
-              rows={5}
-              placeholder="Add any extra obligations, confidentiality notes, or terms..."
-              className="resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition duration-200 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
-            />
-          </label>
+            <label className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+              <span className="text-sm font-medium text-text-secondary">Additional clauses</span>
+              <Textarea
+                name="clauses"
+                value={formData.clauses}
+                onChange={handleChange}
+                rows={5}
+                placeholder="Add any extra obligations, confidentiality notes, or terms..."
+                className="min-h-32"
+              />
+            </label>
 
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-[0_18px_34px_-18px_rgba(79,70,229,0.85)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-700"
+            <div className="sm:col-span-2">
+              <Button type="submit">
+                <FileText aria-hidden="true" size={16} />
+                Generate document
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        <Card as="section" aria-labelledby="draft-preview-heading" className="min-w-0 overflow-hidden">
+          <div className="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center gap-2">
+                <Badge tone="brand">NDA</Badge>
+                <span className="text-xs text-text-muted">Draft preview</span>
+              </div>
+              <h2 id="draft-preview-heading" className="text-lg font-semibold tracking-tight text-text-primary">
+                Generated document
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-text-secondary">
+                Review the draft before downloading or sharing it.
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={handleDownload}
+              disabled={isDownloadingPdf}
+              aria-label="Download PDF"
+              className="shrink-0 self-start sm:self-auto"
             >
-              <FileText size={16} />
-              Generate Document
-            </button>
+              <Download aria-hidden="true" size={16} />
+              {isDownloadingPdf ? 'Preparing PDF' : 'Download PDF'}
+            </Button>
           </div>
-        </form>
+
+          <div className="min-w-0 bg-surface-muted p-3 sm:p-5">
+            {pdfError ? (
+              <div role="alert" className="mb-3 rounded-control border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                {pdfError}
+              </div>
+            ) : null}
+            <article
+              aria-label="NDA draft preview"
+              className="mx-auto min-h-[32rem] w-full max-w-[48rem] rounded-card border border-border bg-surface px-5 py-6 shadow-card sm:px-8 sm:py-9"
+            >
+              <pre className="m-0 whitespace-pre-wrap break-words font-serif text-sm leading-7 text-text-primary [overflow-wrap:anywhere]">
+                {previewDocument}
+              </pre>
+            </article>
+          </div>
+        </Card>
       </div>
-
-      <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="text-2xl font-semibold text-slate-900">Generated Document Preview</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              Review the generated output before sending, exporting, or refining it.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={isDownloadingPdf}
-            aria-label="Download PDF"
-            className="inline-flex items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-[0_16px_32px_-24px_rgba(15,23,42,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Download size={16} />
-            <span>{isDownloadingPdf ? 'Preparing PDF' : 'Download PDF'}</span>
-          </button>
-        </div>
-
-        {pdfError ? (
-          <div className="mt-4 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {pdfError}
-          </div>
-        ) : null}
-
-        <div className="mt-6 rounded-[1.5rem] bg-gradient-to-br from-indigo-50 via-white to-slate-50 p-4 shadow-inner">
-          <pre className="overflow-x-auto whitespace-pre-wrap rounded-[1.25rem] border border-slate-100 bg-white p-5 text-sm leading-7 text-slate-700 shadow-sm">
-            {previewDocument}
-          </pre>
-        </div>
-      </article>
     </section>
   )
 }
