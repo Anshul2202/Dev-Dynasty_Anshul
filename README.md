@@ -19,7 +19,6 @@
 * Team Leader
 
   Name : Anshul
-  Phone no. : 7571032548
 
 * Team Members & Roles
   
